@@ -269,7 +269,7 @@ function registrarCorreo_(d) {
   }
   MailApp.sendEmail(correo, "Quedaste registrado · recibos y reporte de Las Misiones",
     "Hola" + (nombre ? " " + nombre : "") + ":\n\nTu correo quedó registrado en el departamento " + depto + " de Las Misiones. Te llegarán dos cosas: el recibo en PDF cada vez que la mesa confirme un pago de tu departamento, y cada día 10 el reporte de cuentas del mes, con el estado de pagos de tu departamento. " +
-    "Se envían uno por uno: nadie más ve tu correo.\n\nSi no fuiste tú o quieres dejar de recibirlo, responde a este correo o date de baja en la página «Recibe el reporte» del sitio.",
+    "Se envían uno por uno: nadie más ve tu correo.\n\nPara que no se vaya a correo no deseado, agrega esta dirección a tus contactos; si un día 10 no lo ves, búscalo en la carpeta de correo no deseado y márcalo como «no es correo no deseado».\n\nSi no fuiste tú o quieres dejar de recibirlo, responde a este correo o date de baja en la página «Recibe el reporte» del sitio.",
     { name: REP_REMITENTE });
   return { ok: true };
 }

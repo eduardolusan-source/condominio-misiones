@@ -248,7 +248,7 @@ funcionando: muestra la morosidad de la foto del 22 de junio de 2026.
 Qué pasa el día 10, con el mes anterior:
 - Arma el **PDF** (una hoja: saldo, entró/salió, quién pagó, cuotas atrasadas, agua, en qué se fue la cuota y
   los gastos del mes) y lo guarda en Drive → «Misiones · Reportes / AAAA-MM».
-- Lo **envía** a los correos de la pestaña Correos en **copia oculta** (nadie ve el correo de los demás; se
+- Lo **envía** a los correos de la pestaña Correos **uno por uno** (nadie ve el correo de los demás; se
   omiten los marcados «no», los repetidos y los mal escritos), con un resumen en el cuerpo y liga al sitio.
 - Te manda el **kit de WhatsApp**: el texto, un botón que abre WhatsApp con el mensaje escrito y dos botones a
   las **infografías** (`infografia.html?tipo=cuotas`, `?tipo=agua` y `?tipo=aguadeuda`), que se comparten como

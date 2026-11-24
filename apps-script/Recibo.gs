@@ -214,7 +214,7 @@ function reciboAlConfirmar_(pagos, fila) {
 /* Un correo por destinatario: nadie ve el correo de otro, aunque sean del mismo depto. */
 function enviarRecibo_(r, dest, prefijo) {
   const pdf = reciboPdf_(r);
-  const asunto = (prefijo || "") + "Recibo de pago " + r.numero + " · Depto " + r.depto + " · " + pesosC_(r.total) + " · Las Misiones";
+  const asunto = (prefijo || "") + "Recibo de pago " + r.numero + " · Depto " + r.depto + " · Las Misiones";   // sin el monto: el signo de pesos en el asunto manda el correo a no deseado
   const texto = reciboTexto_(r), html = reciboCorreoHtml_(r);
   dest.forEach(a => MailApp.sendEmail(a, asunto, texto, { name: REP_REMITENTE, htmlBody: html, attachments: [pdf] }));
 }

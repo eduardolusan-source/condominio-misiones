@@ -247,11 +247,12 @@ function historia_(k) {
     titulo: titulo, sello: sello,
     bajada: (verde ? "Y la caja cerró " : "Cerró ") + k.mes + " con " + fin + (verde ? "." : " en la caja."),
     bajadaHtml: (verde ? "Y la caja cerró " : "Cerró ") + esc_(k.mes) + ' con <b style="white-space:nowrap;color:' + RC.luz + '">' + fin + "</b>" + (verde ? "." : " en la caja."),
-    corto: verde ? "¡mes verde!" : sello ? "se pagó " + sello.concepto : k.res >= 0 ? "la caja creció " + $_(k.res) : "la caja bajó " + $_(-k.res),
+    corto: verde ? "mes verde, pagaron todos" : sello ? "se pagó " + sello.concepto : k.res >= 0 ? "la caja creció" : "la caja bajó",
     ventanas: verde ? "Las " + U + " ventanas encendidas: todos pagaron su cuota de " + k.mes + "."
       : k.pagaron + " de " + U + " ventanas encendidas: cada luz es un depto que ya pagó su cuota de " + k.mes + "."
   };
 }
+/* Asunto llano: sin emoji, sin signo de pesos ni exclamaciones (Hotmail y Outlook los castigan como publicidad). */
 function asuntoVecinos_(k) { return "Las cuentas de " + k.mes + " · " + historia_(k).corto + " · Las Misiones"; }
 function moraTexto_(k) {
   if (!k.mora) return "";
@@ -490,16 +491,15 @@ function tuDeptoCorreo_(k, dep) {
     "</td></tr></table></td></tr></table>";
 }
 
-/* Cuerpo del correo a los vecinos. */
+/* Cuerpo del correo a los vecinos. Sin texto oculto (el «preencabezado» invisible es señal de correo no deseado):
+   lo primero que se lee, y lo que el buzón muestra como vista previa, es el encabezado del edificio. */
 function correoVecinos_(k, dep) {
   const h = historia_(k);
-  const pre = esc_(h.titulo + ". " + h.bajada + " Entraron " + $_(k.ing) + " y salieron " + $_(k.egr) + ".");
   const pie = "Va adjunto el reporte en PDF. Las cifras salen de la hoja de captura de la mesa directiva.<br>" +
     "La morosidad se publica siempre agregada: las ventanas encendidas se acomodan al azar y no son departamentos reales.<br>" +
     "Tienes cinco días para hacer observaciones (art. 19, fracc. XI); la aprobación formal es en asamblea (art. 24).<br>" +
     '¿Prefieres no recibir estos correos? <a href="' + url_(k, "correo.html") + '" style="color:' + RC.suave + '">Date de baja aquí</a>.';
   return '<div style="background:' + RC.papel + ";padding:18px 8px;font-family:" + RF + '">' +
-    '<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:' + RC.papel + '">' + pre + "&#8199;&#847;".repeat(60) + "</div>" +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" align="center" style="max-width:600px;margin:0 auto;border-collapse:separate">' +
     "<tr><td>" + heroCorreo_(k, h) + "</td></tr>" +
     '<tr><td style="background:#ffffff;border-left:1px solid ' + RC.linea + ";border-right:1px solid " + RC.linea + '">' + (dep ? tuDeptoCorreo_(k, dep) : "") + cajaCorreo_(k) + cuotaCorreo_(k) + aguaCorreo_(k) + datoCorreo_(k) + botonesCorreo_(k, dep) + "</td></tr>" +
