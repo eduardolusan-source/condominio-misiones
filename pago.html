@@ -24,6 +24,15 @@
   .cuenta .fila:last-child { border-bottom: none; }
   .cuenta .tot { font-weight: 800; }
   .cuenta .corte { color: var(--muted); font-size: 0.85rem; margin: 0.3rem 0 0; }
+  .cuenta { padding: 0.6rem 0.9rem; }
+  .previos > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; cursor: pointer; }
+  .previos > summary::-webkit-details-marker { display: none; }
+  .previos > summary small { display: block; color: var(--muted); font-size: 0.8rem; font-weight: 400; }
+  .previos .ver { flex: none; font-size: 0.85rem; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 0.25rem 0.7rem; }
+  .previos .ver::after { content: " ▾"; }
+  .previos[open] .ver::after { content: " ▴"; }
+  .previos[open] .ver { background: var(--accent); color: #fff; }
+  .previos .lista { margin-top: 0.6rem; max-height: 50vh; overflow-y: auto; }
   .badge { font-size: 0.78rem; font-weight: 700; padding: 0.1rem 0.55rem; border-radius: 999px; background: #fff3cd; color: #7a5a00; white-space: nowrap; }
   .badge.si { background: #d4edda; color: #1d5a2a; }
   .badge.no { background: #f8d7da; color: #7a1c24; }
@@ -316,18 +325,23 @@ async function cargarEstado(n) {
     if (!j.ok) throw new Error(j.error);
     estado = j;
     aplicarConfig(j);
-    let html = "<h3>Depto " + n + "</h3>";
+    /* Los pagos previos van plegados: lo central de esta página es registrar el pago nuevo.
+       Arriba solo una línea de resumen; la lista se abre con «Ver mis pagos». */
+    if (!j.pagos.length) { caja.classList.add("hidden"); return; }
+    const nConf = j.pagos.filter(p => p.estatus === "Confirmado").length, nNo = j.pagos.filter(p => p.estatus === "Rechazado").length, nEsp = j.pagos.length - nConf - nNo;
+    let html = '<details class="previos"><summary><span>📋 ' + j.pagos.length + (j.pagos.length === 1 ? " pago reportado" : " pagos reportados") +
+      '<small>' + [nConf && nConf + " confirmado" + (nConf > 1 ? "s" : ""), nEsp && nEsp + " en espera", nNo && nNo + " no encontrado" + (nNo > 1 ? "s" : "")].filter(Boolean).join(" · ") + '</small></span><b class="ver">Ver mis pagos</b></summary><div class="lista">';
     html += '<div class="fila"><span>Antes de oct 2026</span><span class="badge si">no se cobra</span></div>';
-    if (j.pagos.length) {
-      html += '<h3 style="margin-top:0.7rem">Pagos reportados</h3>';
+    {
       j.pagos.forEach(p => {
         const partes = [p.mantenimiento && "mantenimiento", p.agua && "agua", p.extraordinario && "extraordinario", p.casaclub && "casa club"].filter(Boolean).join(", ");
         const cls = p.estatus === "Confirmado" ? "si" : (p.estatus === "Rechazado" ? "no" : "");
         const txt = p.estatus === "Confirmado" ? "confirmado" : (p.estatus === "Rechazado" ? "no se encontró" : "en espera");
         html += '<div class="fila"><span>' + (p.mes ? nombreMes(p.mes) + (p.mes < "2026-10" ? " 🙏" : "") : p.fecha) + " · " + fmt(p.total) + '<br><small style="color:var(--muted)">' + partes + " · reportado el " + p.fecha + '</small></span><span class="badge ' + cls + '">' + txt + "</span></div>";
       });
-      if (j.pagos.some(p => p.estatus === "Rechazado")) html += '<p class="corte"><strong>No se encontró</strong> en el banco: manda tu captura a la mesa.</p>';
     }
+    html += "</div></details>";
+    if (nNo) html += '<p class="corte"><strong>No se encontró</strong> en el banco: manda tu captura a la mesa.</p>';
     caja.innerHTML = html;
   } catch (e) {
     caja.innerHTML = "<h3>Depto " + n + '</h3><p class="corte">No se pudo consultar tu cuenta; puedes registrar tu pago de todos modos.</p>';
