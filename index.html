@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Las Misiones Residencial</title>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
 <link rel="stylesheet" href="css/styles.css?v=20261011">
 <link rel="icon" href="assets/mark.svg">
 <style>
@@ -135,9 +137,13 @@
     document.getElementById("avSub").textContent = "En vivo desde la hoja de la mesa directiva · " + (u.enCurso ? "avance de " + MES[parseInt(u.id.slice(5), 10) - 1] : "cierre de " + MES[parseInt(u.id.slice(5), 10) - 1]) + ".";
   }
   try { const g = JSON.parse(localStorage.getItem("misiones.finanzas.vivo") || "null"); if (g && g.ok) pintar(g); } catch (e) {}
-  fetch(URL_ + "?accion=finanzas&t=" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(j => { if (j && j.ok) { pintar(j); try { localStorage.setItem("misiones.finanzas.vivo", JSON.stringify(j)); } catch (e) {} } }).catch(() => {});
-  /* Precarga el edificio de Finanzas: al abrir Finanzas aparece al instante. */
-  setTimeout(() => fetch(URL_ + "?accion=edificioPublico&t=" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(j => { if (j && j.ok) try { localStorage.setItem("misiones.edificio.pub", JSON.stringify(j)); } catch (e) {} }).catch(() => {}), 1500);
+  /* Precarga el edificio de Finanzas: al abrir Finanzas aparece al instante. Va DESPUÉS de los indicadores
+     (es el cálculo más pesado de la hoja y, si corre a la vez, los frena) y solo si la copia tiene más de 10 minutos. */
+  const precargaEdificio = () => {
+    try { const e = JSON.parse(localStorage.getItem("misiones.edificio.pub") || "null"); if (e && e.generado && Date.now() - new Date(e.generado).getTime() < 6e5) return; } catch (e) {}
+    fetch(URL_ + "?accion=edificioPublico&t=" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(j => { if (j && j.ok) try { localStorage.setItem("misiones.edificio.pub", JSON.stringify(j)); } catch (e) {} }).catch(() => {});
+  };
+  fetch(URL_ + "?accion=finanzas&t=" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(j => { if (j && j.ok) { pintar(j); try { localStorage.setItem("misiones.finanzas.vivo", JSON.stringify(j)); } catch (e) {} } }).catch(() => {}).then(() => setTimeout(precargaEdificio, 800));
 })();
 </script>
 <script src="js/reunion.js"></script>

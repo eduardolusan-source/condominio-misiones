@@ -5,10 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Mesa directiva · Las Misiones Residencial</title>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
 <link rel="stylesheet" href="css/styles.css?v=20261011">
 <link rel="icon" href="assets/mark.svg">
 <style>
   body { font-size: 1.03rem; }
+  .sinc { font-size: .8rem; color: var(--muted); margin: -.6rem 0 .8rem; min-height: 1.1em; }
   .pg { max-width: 680px; margin: 0 auto; padding: 1.1rem 1rem 5rem; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin: .3rem 0 1rem; } .top h1 { font-size: 1.6rem; margin: 0; }
   .top button { font: inherit; font-size: .9rem; border: 0; background: none; color: var(--muted); text-decoration: underline; cursor: pointer; }
@@ -77,6 +80,7 @@
 
   <div id="panel" class="hidden">
     <div class="top"><h1>🔑 Mesa directiva</h1><button type="button" id="salir">Salir</button></div>
+    <p class="sinc" id="sinc" aria-live="polite"></p>
     <div class="tiles">
       <a class="tile" href="quien-debe.html" style="grid-column:1/-1;flex-direction:row;align-items:center;gap:.8rem"><span style="font-size:2rem">🏢</span><span style="font-size:1rem;display:flex;flex-direction:column"><b>Quién debe</b><small>el edificio de un vistazo: mantenimiento y agua por mes</small></span></a>
       <a class="tile" href="bandeja.html"><span>💳</span><b>Pagos por confirmar</b><small>bandeja</small><i class="n cero" id="nPagos">0</i></a>
@@ -109,25 +113,35 @@
   function pedir() { $("login").classList.remove("hidden"); $("panel").classList.add("hidden"); $("clave").focus(); }
   $("entrar").onclick = () => { clave = $("clave").value.trim(); if (clave) cargar(true); };
   $("clave").addEventListener("keydown", e => { if (e.key === "Enter") $("entrar").click(); });
-  $("salir").onclick = () => { clave = ""; try { localStorage.removeItem("misiones_admin"); } catch (e) {} pedir(); };
+  $("salir").onclick = () => { clave = ""; J = null; try { localStorage.removeItem("misiones_admin"); localStorage.removeItem(COPIA); } catch (e) {} pedir(); };
+
+  /* Copia del último panel en este teléfono: al volver a entrar se pinta al instante y se actualiza por detrás. */
+  const COPIA = "misiones.mesa.panel";
+  let copiaTxt = "";
+  const sinc = t => { $("sinc").textContent = t; };
+  const mostrarPanel = () => { $("login").classList.add("hidden"); $("panel").classList.remove("hidden"); $("claveMal").classList.add("hidden"); };
+  const escribiendo = () => { const a = document.activeElement; return !!(a && $("reu").contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)); };
 
   const enviar = d => R.post(Object.assign({ claveAdmin: clave }, d)).then(j => { if (j && j.error === "clave") { pedir(); throw new Error("clave"); } return j; });
 
-  function cargar(desdeLogin) {
+  function cargar(desdeLogin, suave) {
     return fetch(R.URL + "?accion=mesa&clave=" + encodeURIComponent(clave) + "&t=" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(j => {
-      if (!j.ok) { if (j.error === "clave") { pedir(); if (desdeLogin) $("claveMal").classList.remove("hidden"); return; } throw new Error(j.error); }
-      try { localStorage.setItem("misiones_admin", clave); } catch (e) {}
-      $("login").classList.add("hidden"); $("panel").classList.remove("hidden"); $("claveMal").classList.add("hidden");
-      J = j; pintarTodo();
-    }).catch(e => { if (!J) { $("login").classList.remove("hidden"); $("claveMal").textContent = "Sin conexión con la hoja (" + (e.message || e) + "). ¿Ya pegaste el archivo Mesa y publicaste la nueva versión?"; $("claveMal").classList.remove("hidden"); } });
+      if (!j.ok) { if (j.error === "clave") { J = null; copiaTxt = ""; try { localStorage.removeItem(COPIA); } catch (e) {} pedir(); if (desdeLogin) $("claveMal").classList.remove("hidden"); return; } throw new Error(j.error); }
+      const txt = JSON.stringify(j), igual = !!suave && !!J && txt === copiaTxt;
+      try { localStorage.setItem("misiones_admin", clave); localStorage.setItem(COPIA, txt); } catch (e) {}
+      copiaTxt = txt; mostrarPanel(); sinc("");
+      if (igual) return;                                   // nada cambió: no se repinta (no brinca la pantalla)
+      J = j;
+      if (suave && escribiendo()) { pintarFijos(); pintarAcuerdos(); } else pintarTodo();   // a media captura no se toca el formulario
+    }).catch(e => { if (J) sinc("Sin conexión: se muestra lo último guardado."); if (!J) { $("login").classList.remove("hidden"); $("claveMal").textContent = "Sin conexión con la hoja (" + (e.message || e) + "). ¿Ya pegaste el archivo Mesa y publicaste la nueva versión?"; $("claveMal").classList.remove("hidden"); } });
   }
 
-  function pintarTodo() {
+  function pintarTodo() { pintarFijos(); pintarReunion(); pintarAcuerdos(); }
+  function pintarFijos() {
     const n = (id, v) => { $(id).textContent = v; $(id).classList.toggle("cero", !v); };
     n("nPagos", J.pagos || 0); n("nCasa", (J.casa || []).length);
     $("casa").classList.toggle("hidden", !(J.casa || []).length);
     $("casaL").innerHTML = (J.casa || []).map(c => '<div class="cc"><div><b>Depto ' + c.depto + "</b><small>" + esc(R.fecha(c.dia)) + " · " + esc(c.horario) + " · " + esc(c.folio) + '</small></div><div class="b"><button type="button" data-cc="' + esc(c.folio) + '" data-e="Confirmada" aria-label="Confirmar">✓</button><button type="button" class="no" data-cc="' + esc(c.folio) + '" data-e="Rechazada" aria-label="Rechazar">✕</button></div></div>').join("");
-    pintarReunion(); pintarAcuerdos();
   }
 
   /* ------------------------------ reunión: según su estado ------------------------------ */
@@ -316,7 +330,10 @@
     if (!j || !j.ok) { a.estado = ant; pintarAcuerdos(); }
   });
 
-  if (clave) cargar(); else pedir();
+  if (clave) {
+    try { copiaTxt = localStorage.getItem(COPIA) || ""; const g = JSON.parse(copiaTxt || "null"); if (g && g.ok) { J = g; mostrarPanel(); pintarTodo(); sinc("Actualizando…"); } else copiaTxt = ""; } catch (e) { copiaTxt = ""; }
+    cargar(false, true);
+  } else pedir();
 })();
 </script>
 <script src="js/letra.js"></script>
