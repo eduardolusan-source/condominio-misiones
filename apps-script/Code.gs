@@ -388,7 +388,11 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
     const d = JSON.parse(e.postData.contents || "{}");
-    if (typeof olvidarMiDepto_ === "function") olvidarMiDepto_();          // un pago, una confirmación o una lectura cambian «Mi depto»
+    /* Un pago, una confirmación, una lectura o un gasto cambian «Mi depto» y Finanzas: se borra la copia guardada.
+       Lo que NO mueve dinero (votos, asistencia, reuniones, acuerdos, tareas, reservas) no la borra: antes cada voto
+       en una reunión obligaba a rehacer Finanzas (~13 s) y «Quién debe» (~23 s) al siguiente que abría el sitio. */
+    const sinDinero = /^(reunion|acuerdoEstado$|casaResolver$|voto$|acuerdo$|tarea$|reservaCasa$|cancelarCasa$)/.test(String(d.accion || ""));
+    if (!sinDinero && typeof olvidarMiDepto_ === "function") olvidarMiDepto_();
     if (d.accion === "resolver") return json_(resolverDesdeBandeja_(d));
     if (typeof rutaMesaPost_ === "function" && /^(reunion|acuerdoEstado|casaResolver)/.test(String(d.accion))) { lock.waitLock(20000); const m = rutaMesaPost_(d); if (m) return json_(m); }
     if (d.accion === "lectura") { lock.waitLock(10000); asegurarAgua_(false); return json_(guardarLectura_(d)); }

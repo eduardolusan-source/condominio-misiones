@@ -48,11 +48,16 @@ function reunionDeFila_(f) {
 function horaTxt_(v) { return Object.prototype.toString.call(v) === "[object Date]" ? Utilities.formatDate(v, "America/Mexico_City", "HH:mm") : String(v || ""); }
 
 /* Votos de una reunión: en la pestaña Votos, la pregunta se guarda como «<id reunión>·<id tema>». */
-function votosReunion_(id) {
+/* La pestaña Votos se lee UNA vez por ejecución (antes, una vez por cada reunión anterior). */
+let MEMO_VOTOS_ = null;
+function filasVotos_() {
+  if (MEMO_VOTOS_) return MEMO_VOTOS_;
   const h = SpreadsheetApp.getActive().getSheetByName(HOJA_VOTOS);
+  return (MEMO_VOTOS_ = h && h.getLastRow() > 1 ? h.getRange(2, 1, h.getLastRow() - 1, 3).getValues() : []);
+}
+function votosReunion_(id) {
   const r = { votos: {}, asistencia: [] };
-  if (!h || h.getLastRow() < 2) return r;
-  h.getRange(2, 1, h.getLastRow() - 1, 3).getValues().forEach(f => {
+  filasVotos_().forEach(f => {
     const p = String(f[0]), o = String(f[2]), dep = Number(f[1]);
     if (p.indexOf(id + "·") !== 0 || !o) return;
     const t = p.slice(id.length + 1);
