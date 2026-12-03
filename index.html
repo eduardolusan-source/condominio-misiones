@@ -115,6 +115,7 @@
     Las Misiones Residencial · Senda Eterna 444, Milenio III, Querétaro · <a href="ayuda.html">Ayuda</a> · <a href="proveedores.html">Proveedores</a> · <a href="privacidad.html">Aviso de privacidad</a> · <a href="guia-mesa.html">Guía de la mesa</a> · <a href="mesa.html">🔑 Mesa directiva</a>
   </div>
 </footer>
+<script src="js/reunion.js?v=20261203"></script>
 <script>
 (function () {
   "use strict";
@@ -143,10 +144,9 @@
     try { const e = JSON.parse(localStorage.getItem("misiones.edificio.pub") || "null"); if (e && e.generado && Date.now() - new Date(e.generado).getTime() < 6e5) return; } catch (e) {}
     fetch(URL_ + "?accion=edificioPublico&t=" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(j => { if (j && j.ok) try { localStorage.setItem("misiones.edificio.pub", JSON.stringify(j)); } catch (e) {} }).catch(() => {});
   };
-  fetch(URL_ + "?accion=finanzas&t=" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(j => { if (j && j.ok) { pintar(j); try { localStorage.setItem("misiones.finanzas.vivo", JSON.stringify(j)); } catch (e) {} } }).catch(() => {}).then(() => setTimeout(precargaEdificio, 800));
+  window.Reunion.get("accion=finanzas").then(j => { if (j && j.ok) { pintar(j); try { localStorage.setItem("misiones.finanzas.vivo", JSON.stringify(j)); } catch (e) {} } }).catch(() => {}).then(() => setTimeout(precargaEdificio, 800));
 })();
 </script>
-<script src="js/reunion.js"></script>
 <script>
 (function () {
   const R = window.Reunion, b = document.getElementById("reuB");

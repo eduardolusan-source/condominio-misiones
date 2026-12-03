@@ -101,7 +101,7 @@
   </div>
 </main>
 <script src="js/ventana.js"></script>
-<script src="js/reunion.js"></script>
+<script src="js/reunion.js?v=20261203"></script>
 <script>
 (function () {
   "use strict";
@@ -125,7 +125,7 @@
   const enviar = d => R.post(Object.assign({ claveAdmin: clave }, d)).then(j => { if (j && j.error === "clave") { pedir(); throw new Error("clave"); } return j; });
 
   function cargar(desdeLogin, suave) {
-    return fetch(R.URL + "?accion=mesa&clave=" + encodeURIComponent(clave) + "&t=" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(j => {
+    return R.get("accion=mesa&clave=" + encodeURIComponent(clave)).then(j => {
       if (!j.ok) { if (j.error === "clave") { J = null; copiaTxt = ""; try { localStorage.removeItem(COPIA); } catch (e) {} pedir(); if (desdeLogin) $("claveMal").classList.remove("hidden"); return; } throw new Error(j.error); }
       const txt = JSON.stringify(j), igual = !!suave && !!J && txt === copiaTxt;
       try { localStorage.setItem("misiones_admin", clave); localStorage.setItem(COPIA, txt); } catch (e) {}
