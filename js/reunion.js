@@ -12,7 +12,20 @@
 
   const R = window.Reunion = { URL: URL_, SITIO, esc, COLORES };
 
-  R.cargar = () => fetch(URL_ + "?accion=reunion&t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
+  /* Lectura con respaldo: de vez en cuando Google deja una consulta colgada uno o dos minutos. Si la primera no
+     responde en 6 s (o falla), sale una segunda y se usa la que conteste antes. Solo para lecturas (GET). */
+  R.get = (q, espera) => new Promise((ok, mal) => {
+    let lanzadas = 0, fallidas = 0, listo = false, t = 0;
+    const una = () => {
+      lanzadas++;
+      fetch(URL_ + "?" + q + "&t=" + Date.now() + lanzadas, { cache: "no-store" }).then(r => r.json())
+        .then(j => { if (!listo) { listo = true; clearTimeout(t); ok(j); } })
+        .catch(e => { fallidas++; if (listo) return; if (lanzadas < 2) { clearTimeout(t); una(); } else if (fallidas >= 2) mal(e); });
+    };
+    una();
+    t = setTimeout(() => { if (!listo && lanzadas < 2) una(); }, espera || 6000);
+  });
+  R.cargar = () => R.get("accion=reunion");
   R.post = (d) => fetch(URL_, { method: "POST", body: JSON.stringify(d), headers: { "Content-Type": "text/plain;charset=utf-8" } }).then(r => r.json());
 
   R.fecha = iso => { const d = new Date(iso + "T12:00:00"); return isNaN(d) ? "" : DIAS[d.getDay()] + " " + d.getDate() + " de " + MESES[d.getMonth()]; };
