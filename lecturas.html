@@ -16,6 +16,8 @@
   .barra button { font: inherit; font-weight: 700; font-size: 0.95rem; white-space: nowrap; min-height: 46px; padding: 0 0.8rem; border: 2px solid var(--baseline); border-radius: 12px; background: var(--surface); color: var(--ink); cursor: pointer; }
   .lect, .lect * { min-width: 0; }
   .barra .mes { text-align: center; font-weight: 800; font-size: 1.15rem; }
+  .barra .mes small { display: block; font-weight: 600; font-size: 0.8rem; color: var(--ink-2); }
+  .barra button:disabled { opacity: 0.3; cursor: default; }
   .avance { background: var(--accent-soft); border-radius: 12px; padding: 0.6rem 0.9rem; text-align: center; font-weight: 700; margin-bottom: 0.9rem; }
   .clave { display: flex; gap: 0.5rem; margin-bottom: 0.9rem; }
   .clave input { flex: 1; font-size: 1.05rem; }
@@ -155,13 +157,17 @@ const fotos = {};   // depto → dataURL
 const hoy = new Date();
 const idMes = f => f.getFullYear() + "-" + String(f.getMonth() + 1).padStart(2, "0");
 function nombreMes(id) { const [y, m] = id.split("-"); return NOMBRES_MES[+m - 1].replace(/^./, c => c.toUpperCase()) + " " + y; }
-function moverMes(k) { const [y, m] = mes.split("-"); mes = idMes(new Date(+y, +m - 1 + k, 1)); cargar(); }
+const MES_HOY = idMes(hoy);   // no se captura un mes que todavía no llega
+/* Lo que se lee y el recibo que llega en un mes cobran el agua del mes anterior. */
+function mesAgua(id) { const [y, m] = id.split("-"); return NOMBRES_MES[new Date(+y, +m - 2, 1).getMonth()]; }
+function moverMes(k) { const [y, m] = mes.split("-"); const nuevo = idMes(new Date(+y, +m - 1 + k, 1)); if (nuevo > MES_HOY) return; mes = nuevo; cargar(); }
 
 /* La barrita del tinaco se pega justo debajo del encabezado del sitio, que también se queda fijo. */
 function pegarBarra() { const h = document.querySelector(".site-header"); if (h && getComputedStyle(h).position === "sticky") $("tqFija").style.top = h.offsetHeight + "px"; }
 addEventListener("resize", pegarBarra); pegarBarra();
 
 try { clave = localStorage.getItem("misiones_clave_lector") || ""; mes = localStorage.getItem("misiones_mes_lectura") || idMes(hoy); } catch (e) { mes = idMes(hoy); }
+if (!/^\d{4}-\d{2}$/.test(mes) || mes > MES_HOY) mes = MES_HOY;   // si quedó guardado un mes futuro, vuelve al actual
 if (clave) { $("clave").value = clave; entrar(); }
 $("btnClave").onclick = entrar;
 $("clave").addEventListener("keydown", e => { if (e.key === "Enter") entrar(); });
@@ -176,7 +182,8 @@ function entrar() {
 }
 
 async function cargar() {
-  $("mesTxt").textContent = nombreMes(mes);
+  $("mesTxt").innerHTML = nombreMes(mes) + "<small>agua de " + mesAgua(mes) + "</small>";
+  $("btnNext").disabled = mes >= MES_HOY;
   try { localStorage.setItem("misiones_mes_lectura", mes); } catch (e) {}
   $("avance").textContent = "Cargando…"; $("lista").innerHTML = "";
   delete $("tqCard").dataset.visto; $("tqCard").classList.add("hidden"); $("tqFija").classList.add("hidden");
@@ -316,7 +323,7 @@ function pintarTinaco(nuevo) {
 let fotoRecibo = "";
 function pintarRecibo() {
   const r = datos.recibo, a = datos.reciboAnterior;
-  $("rMes").textContent = nombreMes(mes).toLowerCase();
+  $("rMes").textContent = nombreMes(mes).toLowerCase() + " · agua de " + mesAgua(mes);
   const fechaLim = x => x && x.limite ? x.limite.split("-").reverse().join("/") : "";
   // Recibo anterior, solo de referencia
   if (a && a.monto) {
